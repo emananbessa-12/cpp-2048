@@ -64,6 +64,124 @@ class Game2048 {
             cout << "+------+------+------+------+" << endl << endl;
         }
         
+        // Core sliding function - slides and merges a single row/column
+        vector<int> slideAndMerge(vector<int> line) {
+            vector<int> result(4, 0);
+            int pos = 0;
+            
+            // Step 1: Move all non-zero elements to the left
+            for (int i = 0; i < 4; i++) {
+                if (line[i] != 0) {
+                    result[pos] = line[i];
+                    pos++;
+                }
+            }
+            
+            // Step 2: Merge adjacent identical tiles
+            for (int i = 0; i < 3; i++) {
+                if (result[i] != 0 && result[i] == result[i + 1]) {
+                    result[i] *= 2;        // Double the tile value
+                    score += result[i];    // Add to score
+                    result[i + 1] = 0;     // Remove the merged tile
+                    i++;                   // Skip next position (already processed)
+                }
+            }
+            
+            // Step 3: Move elements left again after merging
+            vector<int> final(4, 0);
+            pos = 0;
+            for (int i = 0; i < 4; i++) {
+                if (result[i] != 0) {
+                    final[pos] = result[i];
+                    pos++;
+                }
+            }
+            
+            return final;
+        }
+        
+        bool moveLeft() {
+            bool moved = false;
+            for (int i = 0; i < 4; i++) {
+                vector<int> originalRow = grid[i];
+                vector<int> newRow = slideAndMerge(originalRow);
+                
+                // Check if this row actually changed
+                for (int j = 0; j < 4; j++) {
+                    if (originalRow[j] != newRow[j]) {
+                        moved = true;
+                    }
+                    grid[i][j] = newRow[j];
+                }
+            }
+            return moved;
+        }
+        
+        bool moveRight() {
+            bool moved = false;
+            for (int i = 0; i < 4; i++) {
+                vector<int> row = grid[i];
+                reverse(row.begin(), row.end());     // Reverse
+                row = slideAndMerge(row);            // Slide left
+                reverse(row.begin(), row.end());     // Reverse back
+                
+                // Check if changed and update
+                for (int j = 0; j < 4; j++) {
+                    if (grid[i][j] != row[j]) {
+                        moved = true;
+                    }
+                    grid[i][j] = row[j];
+                }
+            }
+            return moved;
+        }
+        
+        bool moveUp() {
+            bool moved = false;
+            for (int j = 0; j < 4; j++) {
+                vector<int> column(4);
+                // Extract column
+                for (int i = 0; i < 4; i++) {
+                    column[i] = grid[i][j];
+                }
+                
+                vector<int> newColumn = slideAndMerge(column);
+                
+                // Put column back and check if changed
+                for (int i = 0; i < 4; i++) {
+                    if (grid[i][j] != newColumn[i]) {
+                        moved = true;
+                    }
+                    grid[i][j] = newColumn[i];
+                }
+            }
+            return moved;
+        }
+        
+        bool moveDown() {
+            bool moved = false;
+            for (int j = 0; j < 4; j++) {
+                vector<int> column(4);
+                // Extract column
+                for (int i = 0; i < 4; i++) {
+                    column[i] = grid[i][j];
+                }
+                
+                reverse(column.begin(), column.end());   // Reverse
+                column = slideAndMerge(column);          // Slide
+                reverse(column.begin(), column.end());   // Reverse back
+                
+                // Put column back and check if changed
+                for (int i = 0; i < 4; i++) {
+                    if (grid[i][j] != column[i]) {
+                        moved = true;
+                    }
+                    grid[i][j] = column[i];
+                }
+            }
+            return moved;
+        }
+        
         void play() {
             char move;
             while (!gameOver) {
@@ -73,7 +191,18 @@ class Game2048 {
                 
                 if (move == 'q') break;
                 
-                // We'll add the movement logic next!
+                bool moved = false;
+                switch (move) {
+                    case 'a': moved = moveLeft(); break;
+                    case 'd': moved = moveRight(); break;
+                    case 'w': moved = moveUp(); break;
+                    case 's': moved = moveDown(); break;
+                    default: cout << "Use WASD keys!" << endl; continue;
+                }
+                
+                if (moved) {
+                    addRandomTile();
+                }
             }
         }
 };
