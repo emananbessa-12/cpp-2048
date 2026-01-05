@@ -10,6 +10,7 @@ class Game2048 {
         vector<vector<int> > grid;
         int score;
         bool gameOver;
+        bool hasWon;
 
     public:
         Game2048() : score(0), gameOver(false) {
@@ -19,6 +20,48 @@ class Game2048 {
             // Start with two random tiles
             addRandomTile();
             addRandomTile();
+        }
+
+        bool canMove() {
+            // Check for empty cells
+            for (int i = 0; i < 4; i++) {
+                for (int j = 0; j < 4; j++) {
+                    if (grid[i][j] == 0) {
+                        return true;  // Empty cell = can move
+                    }
+                }
+            }
+            
+            // Check for possible merges (horizontal)
+            for (int i = 0; i < 4; i++) {
+                for (int j = 0; j < 3; j++) {
+                    if (grid[i][j] == grid[i][j + 1]) {
+                        return true;  // Adjacent identical tiles
+                    }
+                }
+            }
+            
+            // Check for possible merges (vertical)
+            for (int i = 0; i < 3; i++) {
+                for (int j = 0; j < 4; j++) {
+                    if (grid[i][j] == grid[i + 1][j]) {
+                        return true;  // Adjacent identical tiles
+                    }
+                }
+            }
+            
+            return false;  // No moves possible
+        }
+
+        bool checkWin() {
+            for (int i = 0; i < 4; i++) {
+                for (int j = 0; j < 4; j++) {
+                    if (grid[i][j] == 2048) {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         void addRandomTile() {
@@ -47,6 +90,13 @@ class Game2048 {
             system("clear");
             cout << "=== 2048 GAME ===" << endl;
             cout << "Score: " << score << endl;
+            
+            if (hasWon && !gameOver) {
+                cout << "YOU WON! Reached 2048! Continue playing for higher scores!" << endl;
+            } else if (gameOver) {
+                cout << "GAME OVER! No more moves possible." << endl;
+            }
+            
             cout << "Use WASD to move tiles" << endl << endl;
             
             for (int i = 0; i < 4; i++) {
@@ -186,6 +236,18 @@ class Game2048 {
             char move;
             while (!gameOver) {
                 display();
+                
+                // Check win condition (but allow continuing)
+                if (!hasWon && checkWin()) {
+                    hasWon = true;
+                    display();  // Show win message
+                    cout << "Congratulations! You reached 2048!" << endl;
+                    cout << "Press 'c' to continue or 'q' to quit: ";
+                    cin >> move;
+                    if (move == 'q') break;
+                    continue;
+                }
+                
                 cout << "Enter move (w/a/s/d) or q to quit: ";
                 cin >> move;
                 
@@ -197,17 +259,34 @@ class Game2048 {
                     case 'd': moved = moveRight(); break;
                     case 'w': moved = moveUp(); break;
                     case 's': moved = moveDown(); break;
-                    default: cout << "Use WASD keys!" << endl; continue;
+                    default: 
+                        cout << "Use WASD keys!" << endl; 
+                        continue;
                 }
                 
                 if (moved) {
                     addRandomTile();
+                    
+                    // Check if game is over after adding new tile
+                    if (!canMove()) {
+                        gameOver = true;
+                        display();
+                        cout << "Final Score: " << score << endl;
+                        cout << "Thanks for playing!" << endl;
+                    }
+                } else {
+                    cout << "Invalid move! Try a different direction." << endl;
                 }
             }
         }
 };
 
 int main() {
+    cout << "Welcome to 2048!" << endl;
+    cout << "Combine tiles to reach 2048!" << endl;
+    cout << "Press Enter to start...";
+    cin.get();
+    
     Game2048 game;
     game.play();
     return 0;
